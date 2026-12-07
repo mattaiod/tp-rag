@@ -34,8 +34,8 @@ COLLECTION = "livre"     # le nom de la « table » dans Qdrant
 CHUNK_SIZE = 512         # taille d'un chunk, en tokens : assez long pour garder une idée entière
 CHUNK_OVERLAP = 77       # 15 % de 512 : la fin d'un chunk est répétée au début du suivant,
                          # pour ne pas couper une phrase importante en deux
-DIMENSIONS = 1536        # on garde 1536 nombres par vecteur (le modèle 4B en donne 2560).
-                         # Avec le petit modèle d'embedding (0.6B), mettez 1024.
+DIMENSIONS = 1024        # nombres gardés par vecteur : 1024 avec le petit modèle d'embedding (0.6B,
+                         # celui par défaut). Avec le grand (4B, qui en donne 2560) : mettez 1536.
 N_RECHERCHE = 100        # nombre de chunks rapportés par la recherche hybride (large filet)
 N_FINAL = 20             # nombre de passages gardés après le reranking et donnés au LLM
 # Le modèle d'embedding Qwen3 a été entraîné avec cette phrase devant chaque QUESTION
@@ -83,8 +83,9 @@ def embedding_dense(textes: list[str]) -> list[list[float]]:
       2. La réponse : reponse.json()["data"] est une liste ; chaque élément a un champ "embedding".
       3. Pour chaque vecteur : garder les DIMENSIONS premiers nombres, puis le renormaliser
          (diviser chaque nombre par la longueur du vecteur, math.sqrt(somme des carrés)).
-         Pourquoi : Qwen3-Embedding est entraîné pour que le début du vecteur garde l'essentiel
-         du sens ; un vecteur plus court prend moins de place et la recherche va plus vite.
+         Pourquoi : avec le grand modèle (2560 nombres), on n'en garde que 1536. Qwen3-Embedding est
+         entraîné pour que le début du vecteur garde l'essentiel du sens ; un vecteur plus court prend
+         moins de place et la recherche va plus vite. Avec le petit modèle, on garde ses 1024 nombres.
     Renvoyer la liste des vecteurs, dans le même ordre que les textes.
     """
     raise NotImplementedError("Étape 2 à coder")
