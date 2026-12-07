@@ -36,8 +36,8 @@ CHUNK_OVERLAP = 77       # 15 % de 512 : la fin d'un chunk est répétée au dé
                          # pour ne pas couper une phrase importante en deux
 DIMENSIONS = 1024        # nombres gardés par vecteur : 1024 avec le petit modèle d'embedding (0.6B,
                          # celui par défaut). Avec le grand (4B, qui en donne 2560) : mettez 1536.
-N_RECHERCHE = 100        # nombre de chunks rapportés par la recherche hybride (large filet)
-N_FINAL = 20             # nombre de passages gardés après le reranking et donnés au LLM
+N_RECHERCHE = 20         # nombre de chunks rapportés par la recherche hybride (puis reranqués)
+N_FINAL = 5              # nombre de passages gardés après le reranking et donnés au LLM
 # Le modèle d'embedding Qwen3 a été entraîné avec cette phrase devant chaque QUESTION
 # (pas devant les chunks) : elle lui dit « ceci est une question, cherche les passages qui y répondent ».
 INSTRUCTION = "Instruct: Given a question, retrieve passages of the book that answer it\nQuery: "
@@ -137,11 +137,12 @@ def ranger(chunks: list[str]) -> None:
 # =============================================================================================
 
 def rechercher(question: str) -> list[int]:
-    """Étape 5 — RECHERCHE HYBRIDE : 100 RÉSULTATS. À CODER.
+    """Étape 5 — RECHERCHE HYBRIDE : 20 RÉSULTATS. À CODER.
 
     Pourquoi : on lance deux recherches (par le sens et par les mots), puis Qdrant fusionne les
     deux classements (fusion RRF : un chunk bien classé dans les deux listes monte en tête).
-    On en prend 100 : un filet large, qu'on triera finement à l'étape 7.
+    On en prend N_RECHERCHE (20) : on les triera finement à l'étape 7. Plus on en prend, plus on a de
+    chances d'avoir la bonne réponse, mais plus le reranking est long.
 
     Quoi faire :
       1. Vecteur dense de la question : embedding_dense([INSTRUCTION + question])[0]
@@ -169,13 +170,13 @@ def ajouter_voisins(numeros: list[int]) -> list[str]:
       1. points = client.retrieve(collection_name=COLLECTION, ids=[n - 1, n, n + 1])
          (attention : pas de n - 1 pour le chunk 0)
       2. Les trier par point.id, puis les recoller : "\n".join(point.payload["texte"] ...)
-    Renvoyer un passage par numéro, dans le même ordre : 100 passages.
+    Renvoyer un passage par numéro, dans le même ordre : 20 passages.
     """
     raise NotImplementedError("Étape 6 à coder")
 
 
 def reranker(question: str, passages: list[str]) -> list[str]:
-    """Étape 7 — RERANKING : GARDER LES 20 MEILLEURS. À CODER.
+    """Étape 7 — RERANKING : GARDER LES 5 MEILLEURS. À CODER.
 
     Pourquoi : la recherche est rapide mais grossière. Le reranker relit la question ET chaque
     passage ensemble, et donne un score de pertinence (de 0 à 1) : c'est lent, mais précis.
@@ -194,7 +195,7 @@ def repondre(question: str, passages: list[str]) -> str:
     """Étape 8 — LE LLM RÉPOND. À CODER.
 
     Pourquoi : l'embedding et le reranker TROUVENT les bons passages, mais ne savent pas écrire.
-    Le LLM lit les 20 passages et rédige la réponse. On lui interdit d'inventer : il doit citer
+    Le LLM lit les 5 passages et rédige la réponse. On lui interdit d'inventer : il doit citer
     ses passages, ou dire que la réponse n'est pas dans le livre.
 
     Quoi faire :
@@ -223,9 +224,9 @@ def indexer(fichier: str) -> None:
 
 
 def demander(question: str) -> None:
-    numeros = rechercher(question)               # 100 numéros de chunks
-    passages = ajouter_voisins(numeros)          # 100 passages de 3 chunks
-    meilleurs = reranker(question, passages)     # les 20 meilleurs
+    numeros = rechercher(question)               # 20 numéros de chunks
+    passages = ajouter_voisins(numeros)          # 20 passages de 3 chunks
+    meilleurs = reranker(question, passages)     # les 5 meilleurs
     print(repondre(question, meilleurs))         # la réponse du LLM
 
 

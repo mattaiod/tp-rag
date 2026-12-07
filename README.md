@@ -89,7 +89,7 @@ Ce qui tourne :
 
 **Les modèles.** Par défaut, ce sont de petits modèles (Qwen3-Embedding 0.6B, Qwen3-Reranker 0.6B, Qwen3.5 2B) :
 ils tournent sur tous les ordinateurs, mais **lentement**, car ils utilisent le processeur et pas une carte graphique.
-C'est normal : indexer le livre prend environ 5 minutes, et une question complète peut prendre plus de 10 minutes.
+C'est normal : indexer le livre prend environ 5 minutes, et une question complète environ 7 minutes.
 Ordinateur puissant ? Le fichier `.env` explique comment passer aux grands modèles (4B et 9B).
 
 ---
@@ -168,9 +168,9 @@ faire et pourquoi**. Codez-les dans l'ordre, en testant chacune.
 | 2 | `embedding_dense` | Transforme chaque chunk en vecteur (1024 nombres) |
 | 3 | `vecteurs_bm25` | Calcule le vecteur des mots (BM25) de chaque chunk |
 | 4 | `ranger` | Range les chunks et leurs deux vecteurs dans Qdrant |
-| 5 | `rechercher` | Recherche hybride : les 100 meilleurs chunks |
+| 5 | `rechercher` | Recherche hybride : les 20 meilleurs chunks |
 | 6 | `ajouter_voisins` | Ajoute à chaque chunk celui d'avant et celui d'après |
-| 7 | `reranker` | Garde les 20 meilleurs passages |
+| 7 | `reranker` | Garde les 5 meilleurs passages |
 | 8 | `repondre` | Le LLM répond en citant ses passages |
 
 Puis :
